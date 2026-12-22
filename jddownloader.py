@@ -36,12 +36,15 @@ def download_decisions(url):
 
 
 def download_decisions_to_file(url, p):
-    data = download_decisions(url)
+    # Returns the url and the path of the saved file, or None as path if the decision was skipped
     filename = basename(url)
     file_without_extension, file_extension = os.path.splitext(filename)
+    # PDF files are not supported, so they are skipped without being downloaded
+    if "pdf" in file_extension.lower():
+        return url, None
+    data = download_decisions(url)
     outpath = join(p, file_without_extension + ".txt")
-    if "pdf" not in file_extension:
-        save_decision(outpath, data)
+    save_decision(outpath, data)
     return url, outpath
 
 
@@ -147,21 +150,21 @@ class JDDownloader:
         for b_u in self.base_urls:
             folder_name = b_u[b_u.rfind("/", b_u.rfind(self.domain)+start, len(b_u)+end):]
             folders.append(folder_name[start:end])
-            print(os.path.exists(folder_name[start:]))
-            if not os.path.exists(folder_name):
-                os.mkdir(os.getcwd() + folder_name)
-            else:
+            path = join(os.getcwd(), folder_name[start:end])
+            if os.path.isdir(path):
                 print("Folder %s already exists" % folder_name[start:end])
-                print(os.getcwd() + folder_name[start:end])
-            full_path.append(os.getcwd() + "/" + folder_name[start:end])
+            os.makedirs(path, exist_ok=True)
+            full_path.append(path)
             print(full_path)
 
         return full_path
 
 
-    def download_all_decisions(self, last="http://cylaw.org/cgi-bin/open.pl?file=/areiospagos/1/1968/1968_1_0051.html"):
+    def download_all_decisions(self, last=None):
+        # Download every decision, or only those after the url given in last
+        # Raises ValueError if last is given but is not found in any page
         folder_paths = self.create_folders()
-        found = False
+        found = not last
         url_list = self.base_urls
         print(url_list)
         for u in url_list:
@@ -174,13 +177,13 @@ class JDDownloader:
                     temp_webpages.append(text_encoded)
                 webpages = temp_webpages
                 print(webpages)
-                if any(filter(lambda w: last in w, webpages)):
+                if last and last in webpages:
                     index_number = webpages.index(last)
                     found = True
                 else:
                     index_number = -1
 
-                if found and last:
+                if found:
                     with ThreadPoolExecutor(max_workers=20) as exe:
                         futures = [exe.submit(download_decisions_to_file, wp, folder_paths[url_list.index(u)]) for wp in webpages[index_number+1:]]
 
@@ -191,3 +194,6 @@ class JDDownloader:
                                 print("Skipped %s" % wp)
                             else:
                                 print("Downloaded %s to %s" % (wp, p))
+
+        if not found:
+            raise ValueError("Decision not found, nothing was downloaded: %s" % last)

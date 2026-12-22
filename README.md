@@ -24,10 +24,8 @@ Each decision keeps the name it has on CyLaw. `1968_1_0052.html` is saved as `ar
 ```bash
 git clone https://github.com/markelis/JDDownloader-code.git
 cd JDDownloader-code
-pip install -r requirements.txt lxml
+pip install -r requirements.txt
 ```
-
-`lxml` is named separately because it is not listed in `requirements.txt` yet.
 
 ## Usage
 
@@ -45,9 +43,9 @@ jdd.build_url_list()
 jdd.download_all_decisions()
 ```
 
-### Choosing where to start
+### Resuming a download
 
-`download_all_decisions()` takes a `last` argument: the full URL of the last decision you already have. Downloading begins with the decision **after** it and continues to the end.
+By default every decision is downloaded. To continue from a certain point, pass the full URL of the last decision you already have. Downloading begins with the decision **after** it.
 
 ```python
 jdd.download_all_decisions(
@@ -55,7 +53,9 @@ jdd.download_all_decisions(
 )
 ```
 
-The URL above is the default. The value must match a decision link on the site exactly. If it matches nothing, nothing is downloaded.
+The value must match a decision link on the site exactly. If it is not found, nothing is downloaded and a `ValueError` is raised.
+
+An existing output folder is reused. Files with the same name are overwritten.
 
 ## Files
 
@@ -68,8 +68,7 @@ The URL above is the default. The value must match a decision link on the site e
 
 ## Known limitations
 
-- The output folder must not exist when a run starts, otherwise the run stops with `FileExistsError`. Before resuming with `last`, move or rename the existing folder.
-- Decisions published as PDF are skipped, although the log reports them as downloaded.
+- Decisions published as PDF are not downloaded. The log reports them as skipped.
 - Failed downloads are not retried. A network error stops the run.
 - The tool depends on the current structure of the CyLaw pages.
 
